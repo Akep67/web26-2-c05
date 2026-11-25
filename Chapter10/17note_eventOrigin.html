@@ -9,9 +9,11 @@
 
 <body>
     <button id="button">버튼 - </button>
-   
-
-
+    <script>
+        document.getElementById('button').onclick = function() {
+            this.textContent = this.textContent + '★';
+        }
+    </script>
 
     <hr>
     <h2>04이벤트</h2>
