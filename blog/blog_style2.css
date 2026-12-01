@@ -66,10 +66,6 @@ body {
     color: white;
 }
 
-.outer-menu-item:hover .inner-menu {
-    display: block;
-}
-
 .menu-title {
     display: block;
     height: 30px;
