@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Daily Todo</title>
+    <script src="https://code.jquery.com/jquery-3.6.4.js"></script>
+
+    <style>
+        /* ===== 교재의 기본 스타일 ===== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: '맑은 고딕', 'Malgun Gothic', Gothic, sans-serif;
+        }
+
+        a { text-decoration: none; }
+        li { list-style: none; }
+        button, input, select { font: inherit; }
+
+        body {
+            width: 94%;
+            max-width: 960px;
+            margin: 0 auto;
+            background: #E6E6E6;
+            color: #252525;
+        }
+
+        #page-wrapper {
+            background: #FFFFFF;
+            margin: 40px 0;
+            padding: 10px 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 6px rgba(100, 100, 100, 0.3);
+        }
+
+        #main-header { padding: 34px 30px 30px; }
+        .master-title { font-size: 30px; color: #181818; }
+        .master-description { margin-top: 7px; font-size: 15px; font-weight: 500; color: #666666; }
+
+        /* ===== 네비게이션과 드롭다운 ===== */
+        #main-navigation {
+            position: relative;
+            z-index: 10;
+            min-height: 42px;
+            margin-bottom: 22px;
+            border-top: 1px solid #C8C8C8;
+            border-bottom: 1px solid #C8C8C8;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .outer-menu { display: flex; align-items: stretch; }
+        .outer-menu-item { position: relative; }
+        .outer-menu-item:hover { background: #222222; color: #FFFFFF; }
+        .menu-title {
+            display: block;
+            height: 40px;
+            line-height: 40px;
+            padding: 0 17px;
+            text-align: center;
+            font-size: 13px;
+            cursor: default;
+        }
+        .inner-menu {
+            display: none;
+            position: absolute;
+            top: 40px;
+            left: 0;
+            min-width: 130px;
+            background: #FFFFFF;
+            box-shadow: 0 2px 6px rgba(5, 5, 5, 0.2);
+            border: 1px solid #E4E4E4;
+            z-index: 1000;
+            text-align: left;
+        }
+        .inner-menu-item a {
+            display: block;
+            padding: 9px 13px;
+            color: #333333;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+        .inner-menu-item a:hover { background: #F0F2F5; color: #111111; }
+        /* 현재 선택된 필터를 드롭다운과 사이드바에서 강조 */
+        .inner-menu-item a.filter-active,
+        #status-filter a.filter-active {
+            background: #E8EFF8;
+            color: #263F5B;
+            font-weight: 700;
+            border-left: 3px solid #52677F;
+            padding-left: 10px;
+        }
+        .inner-menu-item a.filter-active::after { content: "✓"; float: right; }
+
+        .search-bar { display: flex; padding: 6px 0; }
+        .input-search {
+            width: 145px;
+            height: 28px;
+            padding: 0 10px;
+            border: 1px solid #CCCCCC;
+            border-radius: 14px 0 0 14px;
+            outline: none;
+            font-size: 12px;
+        }
+        .input-search:focus { border-color: #7589A5; }
+        .input-search-submit {
+            height: 28px;
+            padding: 0 11px;
+            border: 1px solid #CCCCCC;
+            border-left: 0;
+            border-radius: 0 14px 14px 0;
+            background: #F4F4F4;
+            color: #444444;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .input-search-submit:hover { background: #E8E8E8; }
+
+        /* ===== 본문과 할 일 등록 영역 ===== */
+        #content { display: flex; align-items: flex-start; gap: 25px; }
+        #main-section { flex: 1; min-width: 0; }
+        #main-aside { width: 190px; flex: 0 0 190px; }
+
+        article {
+            margin-bottom: 20px;
+            padding: 0 10px 20px;
+            border-bottom: 1px solid #C8C8C8;
+        }
+        .article-header { padding: 15px 0 18px; }
+        .article-title { padding-bottom: 6px; font-size: 23px; font-weight: 600; }
+        .article-date { color: #888888; font-size: 12px; }
+        .article-body { font-size: 14px; }
+
+        .todo-form {
+            padding: 18px;
+            border: 1px solid #E1E4E8;
+            border-radius: 7px;
+            background: #FAFBFC;
+        }
+        .form-label {
+            display: block;
+            margin-bottom: 7px;
+            color: #444444;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        #todo-input {
+            width: 100%;
+            height: 40px;
+            padding: 0 12px;
+            border: 1px solid #CCCCCC;
+            border-radius: 5px;
+            background: #FFFFFF;
+            outline: none;
+            font-size: 14px;
+        }
+        #todo-input:focus, .form-select:focus { border-color: #7186A3; }
+        .input-help {
+            min-height: 19px;
+            margin: 5px 0 12px;
+            color: #777777;
+            font-size: 11px;
+        }
+        .input-help.error { color: #C0392B; }
+        .input-help.valid { color: #39734A; }
+        .form-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-select {
+            width: 100%;
+            height: 36px;
+            padding: 0 9px;
+            border: 1px solid #CCCCCC;
+            border-radius: 5px;
+            background: #FFFFFF;
+            color: #333333;
+            font-size: 13px;
+            outline: none;
+        }
+        #add-todo {
+            width: 100%;
+            height: 39px;
+            margin-top: 13px;
+            border: 0;
+            border-radius: 5px;
+            background: #303B4A;
+            color: #FFFFFF;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        #add-todo:hover { background: #1F2935; }
+
+        /* ===== 할 일 목록 ===== */
+        .list-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 23px 0 10px;
+        }
+        .list-heading h3 { font-size: 16px; }
+        .list-actions { display: flex; align-items: center; gap: 9px; }
+        #filter-label { color: #888888; font-size: 11px; }
+        #reset-filters {
+            padding: 5px 9px;
+            border: 1px solid #D7DCE2;
+            border-radius: 4px;
+            background: #FFFFFF;
+            color: #52677F;
+            font-size: 11px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        #reset-filters:hover { background: #F0F3F7; border-color: #AAB7C5; }
+        #reset-filters:focus-visible { outline: 2px solid #7186A3; outline-offset: 2px; }
+        #todo-list { display: flex; flex-direction: column; gap: 9px; }
+        .todo-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 67px;
+            padding: 12px 13px;
+            border: 1px solid #E5E7EB;
+            border-radius: 6px;
+            background: #FFFFFF;
+        }
+        .todo-main { display: flex; align-items: center; gap: 11px; min-width: 0; cursor: pointer; }
+        .todo-check { width: 16px; height: 16px; flex: 0 0 auto; accent-color: #52677F; cursor: pointer; }
+        .todo-info { min-width: 0; }
+        .todo-text { display: block; overflow-wrap: anywhere; color: #292929; font-size: 14px; cursor: pointer; }
+        .todo-check:focus-visible, .delete-todo:focus-visible, #add-todo:focus-visible { outline: 2px solid #7186A3; outline-offset: 2px; }
+        .todo-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+        .todo-tag {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 10px;
+            background: #F0F1F3;
+            color: #666666;
+            font-size: 10px;
+        }
+        .priority-high { background: #FBEAEA; color: #A33C3C; }
+        .priority-normal { background: #FFF4DF; color: #8A641F; }
+        .priority-low { background: #EAF1F8; color: #45617F; }
+        .todo-item.completed { background: #FAFAFA; }
+        .todo-item.completed .todo-text { color: #999999; text-decoration: line-through; }
+        .delete-todo {
+            flex: 0 0 auto;
+            padding: 5px 9px;
+            border: 1px solid #DDDDDD;
+            border-radius: 4px;
+            background: #FFFFFF;
+            color: #777777;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .delete-todo:hover { border-color: #C86C6C; color: #B44343; }
+        #empty-message {
+            display: none;
+            padding: 25px 10px;
+            color: #888888;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        /* ===== 사이드바 ===== */
+        .aside-list { padding: 12px 0 22px; border-bottom: 1px solid #E5E5E5; }
+        .aside-list h3 { margin-bottom: 10px; font-size: 14px; font-weight: 600; }
+        .aside-list li { margin: 8px 0; }
+        .aside-list li a { display: flex; justify-content: space-between; margin-left: 3px; color: #666666; font-size: 12px; }
+        .aside-list li a:hover { color: #111111; }
+        .aside-count { color: #999999; }
+        .guide-text { color: #777777; font-size: 11px; line-height: 1.8; }
+
+        #main-footer {
+            padding: 22px 10px 12px;
+            color: #888888;
+            text-align: center;
+            font-size: 12px;
+        }
+        #main-footer a { color: #777777; }
+
+        /* ===== 작은 화면에서는 한 열로 배치 ===== */
+        @media screen and (max-width: 700px) {
+            body { width: 96%; }
+            #page-wrapper { margin: 15px 0; padding: 8px 12px; }
+            #main-header { padding: 25px 10px 22px; }
+            .master-title { font-size: 26px; }
+            #main-navigation { align-items: flex-start; flex-direction: column; padding: 5px 0 9px; gap: 4px; }
+            .outer-menu { flex-wrap: wrap; }
+            .menu-title { padding: 0 12px; }
+            .inner-menu { top: 40px; }
+            .search-bar { padding: 2px 8px; }
+            #content { flex-direction: column; gap: 10px; }
+            #main-section, #main-aside { width: 100%; flex: auto; }
+            #main-aside { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+            .aside-list { padding: 10px 0; }
+        }
+
+        @media screen and (max-width: 420px) {
+            .form-options { grid-template-columns: 1fr; gap: 9px; }
+            .todo-form { padding: 13px; }
+            .article-title { font-size: 21px; }
+            .list-actions { gap: 5px; }
+            #filter-label { text-align: right; }
+            #main-aside { grid-template-columns: 1fr; }
+        }
+    </style>
+
+</head>
+
+<body>
+    <!-- 교재의 전체 페이지 구조를 TODO 사이트 주제에 맞게 변경 -->
+    <div id="page-wrapper">
+        <!-- 헤더 -->
+        <header id="main-header">
+            <h1 class="master-title">My Daily Todo</h1>
+            <h2 class="master-description">오늘의 할 일을 하나씩 정리하고 완료해 보세요.</h2>
+        </header>
+
+        <!-- 네비게이션: 기존 드롭다운 구조 유지 -->
+        <nav id="main-navigation">
+            <div class="pull-left">
+                <ul class="outer-menu">
+                    <li class="outer-menu-item">
+                        <span class="menu-title">상태별 보기</span>
+                        <ul class="inner-menu">
+                            <li class="inner-menu-item"><a href="#" data-filter-type="status" data-filter-value="all">전체 할 일</a></li>
+                            <li class="inner-menu-item"><a href="#" data-filter-type="status" data-filter-value="active">진행 중</a></li>
+                            <li class="inner-menu-item"><a href="#" data-filter-type="status" data-filter-value="done">완료</a></li>
+                        </ul>
+                    </li>
+                    <li class="outer-menu-item">
+                        <span class="menu-title">중요도</span>
+                        <ul class="inner-menu">
+                            <li class="inner-menu-item"><a href="#" data-filter-type="priority" data-filter-value="all">전체 중요도</a></li>
+                            <li class="inner-menu-item"><a href="#" data-filter-type="priority" data-filter-value="high">높음</a></li>
+                            <li class="inner-menu-item"><a href="#" data-filter-type="priority" data-filter-value="normal">보통</a></li>
+                            <li class="inner-menu-item"><a href="#" data-filter-type="priority" data-filter-value="low">낮음</a></li>
+                        </ul>
+                    </li>
+                    <li class="outer-menu-item">
+                        <span class="menu-title">카테고리</span>
+                        <ul class="inner-menu">
+                            <li class="inner-menu-item"><a href="#" data-filter-type="category" data-filter-value="all">전체 카테고리</a></li>
+                            <li class="inner-menu-item"><a href="#" data-filter-type="category" data-filter-value="study">공부</a></li>
+                            <li class="inner-menu-item"><a href="#" data-filter-type="category" data-filter-value="assignment">과제</a></li>
+                            <li class="inner-menu-item"><a href="#" data-filter-type="category" data-filter-value="daily">일상</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+            <div class="pull-right">
+                <div class="search-bar">
+                    <input type="text" class="input-search" placeholder="할 일 검색" aria-label="할 일 검색">
+                    <button type="button" class="input-search-submit" id="clear-search">검색 지우기</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 본문 -->
+        <div id="content">
+            <!-- 본문 좌측: 할 일 입력 및 목록 -->
+            <section id="main-section">
+                <article id="todo-create">
+                    <div class="article-header">
+                        <h1 class="article-title">새로운 할 일</h1>
+                        <p class="article-date">해야 할 일을 입력하고 중요도와 카테고리를 선택하세요.</p>
+                    </div>
+                    <div class="article-body">
+                        <div class="todo-form">
+                            <label class="form-label" for="todo-input">할 일 내용</label>
+                            <input type="text" id="todo-input" placeholder="예: HTML 과제 마무리하기">
+                            <p id="input-help" class="input-help">할 일은 80자 이내로 입력할 수 있습니다.</p>
+
+                            <div class="form-options">
+                                <div>
+                                    <label class="form-label" for="todo-priority">중요도</label>
+                                    <select id="todo-priority" class="form-select">
+                                        <option value="high">높음</option>
+                                        <option value="normal" selected>보통</option>
+                                        <option value="low">낮음</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label" for="todo-category">카테고리</label>
+                                    <select id="todo-category" class="form-select">
+                                        <option value="study" selected>공부</option>
+                                        <option value="assignment">과제</option>
+                                        <option value="daily">일상</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="button" id="add-todo">+ 할 일 추가</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article id="todo-board">
+                    <div class="list-heading">
+                        <h3>할 일 목록</h3>
+                        <div class="list-actions">
+                            <span id="filter-label">전체 목록</span>
+                            <button type="button" id="reset-filters">필터 초기화</button>
+                        </div>
+                    </div>
+                    <ul id="todo-list">
+                        <!-- 예시 할 일 1 -->
+                        <li class="todo-item" data-status="active" data-priority="high" data-category="assignment">
+                            <div class="todo-main">
+                                <input type="checkbox" class="todo-check" id="todo-check-1" aria-label="HTML 과제 마무리하기 완료">
+                                <div class="todo-info">
+                                    <label class="todo-text" for="todo-check-1">프론트엔드 과제 마무리하기</label>
+                                    <div class="todo-meta">
+                                        <span class="todo-tag">과제</span>
+                                        <span class="todo-tag priority-high">중요도 높음</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" class="delete-todo">삭제</button>
+                        </li>
+
+                        <!-- 예시 할 일 2 -->
+                        <li class="todo-item" data-status="active" data-priority="normal" data-category="study">
+                            <div class="todo-main">
+                                <input type="checkbox" class="todo-check" id="todo-check-2" aria-label="자바스크립트 복습하기 완료">
+                                <div class="todo-info">
+                                    <label class="todo-text" for="todo-check-2">자바스크립트 복습하기</label>
+                                    <div class="todo-meta">
+                                        <span class="todo-tag">공부</span>
+                                        <span class="todo-tag priority-normal">중요도 보통</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" class="delete-todo">삭제</button>
+                        </li>
+
+                        <!-- 예시 할 일 3: 완료 상태의 표시 예시 -->
+                        <li class="todo-item completed" data-status="done" data-priority="low" data-category="daily">
+                            <div class="todo-main">
+                                <input type="checkbox" class="todo-check" id="todo-check-3" aria-label="책상 정리하기 완료" checked>
+                                <div class="todo-info">
+                                    <label class="todo-text" for="todo-check-3">책상 정리하기</label>
+                                    <div class="todo-meta">
+                                        <span class="todo-tag">일상</span>
+                                        <span class="todo-tag priority-low">중요도 낮음</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" class="delete-todo">삭제</button>
+                        </li>
+                    </ul>
+                    <p id="empty-message" aria-live="polite">조건에 맞는 할 일이 없습니다.</p>
+                </article>
+            </section>
+
+            <!-- 본문 우측: 사이드바 -->
+            <aside id="main-aside">
+                <div class="aside-list">
+                    <h3>할 일 현황</h3>
+                    <ul id="status-filter">
+                        <li><a href="#" data-status-filter="all">전체 <span class="aside-count" id="count-all">3</span></a></li>
+                        <li><a href="#" data-status-filter="active">진행 중 <span class="aside-count" id="count-active">2</span></a></li>
+                        <li><a href="#" data-status-filter="done">완료 <span class="aside-count" id="count-done">1</span></a></li>
+                    </ul>
+                </div>
+                <div class="aside-list">
+                    <h3>사용 방법</h3>
+                    <p class="guide-text">
+                        1. 할 일을 입력하세요.<br>
+                        2. 중요도와 카테고리를 선택하세요.<br>
+                        3. 추가 버튼으로 목록에 등록하세요.<br>
+                        4. 체크하면 완료 처리됩니다.<br>
+                        5. 삭제 버튼으로 항목을 지울 수 있습니다.
+                    </p>
+                </div>
+            </aside>
+        </div>
+
+        <!-- 푸터 -->
+        <footer id="main-footer">
+            <a href="#">2026101013 이희찬</a>
+        </footer>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            /* 교재에 있던 드롭다운 동작은 그대로 유지 */
+            $('.outer-menu-item').hover(function () {
+                $(this).find('.inner-menu').show();
+            }, function () {
+                $(this).find('.inner-menu').hide();
+            });
+
+            /* 자주 사용하는 요소와 필터 상태를 한곳에 모아 중복 선택을 줄임 */
+            var $todoInput = $('#todo-input');
+            var $inputHelp = $('#input-help');
+            var $todoPriority = $('#todo-priority');
+            var $todoCategory = $('#todo-category');
+            var $todoList = $('#todo-list');
+            var $searchInput = $('.input-search');
+            var $filterLabel = $('#filter-label');
+            var $emptyMessage = $('#empty-message');
+            var $countAll = $('#count-all');
+            var $countActive = $('#count-active');
+            var $countDone = $('#count-done');
+            var filters = {
+                status: 'all',
+                priority: 'all',
+                category: 'all',
+                keyword: ''
+            };
+            var nextTodoId = 4; // HTML에 미리 작성된 예시 항목이 3개이므로 4부터 시작
+
+            var priorityNames = { high: '높음', normal: '보통', low: '낮음' };
+            var categoryNames = { study: '공부', assignment: '과제', daily: '일상' };
+
+            // 입력 안내 문구의 모양과 내용을 한 함수에서 관리
+            function setInputHelp(message, state) {
+                $inputHelp.removeClass('error valid');
+                if (state) $inputHelp.addClass(state);
+                $inputHelp.text(message);
+            }
+
+            // 입력 이벤트와 추가 버튼에서 같은 유효성 검사 함수를 사용
+            function validateTodoTitle(value) {
+                var title = value.trim();
+
+                if (title.length === 0) {
+                    setInputHelp('할 일 내용을 입력해 주세요.', 'error');
+                    return false;
+                }
+                if (title.length > 80) {
+                    setInputHelp('할 일은 80자 이내로 입력해 주세요.', 'error');
+                    return false;
+                }
+
+                setInputHelp(title.length + '/80자 입력됨', 'valid');
+                return true;
+            }
+
+            // 현재 적용 중인 조건을 목록 위에 표시
+            function updateFilterLabel() {
+                var labels = [];
+                if (filters.status === 'active') labels.push('진행 중');
+                else if (filters.status === 'done') labels.push('완료');
+                if (filters.priority !== 'all') labels.push('중요도 ' + priorityNames[filters.priority]);
+                if (filters.category !== 'all') labels.push(categoryNames[filters.category]);
+                if (filters.keyword) labels.push('검색: ' + filters.keyword);
+                $filterLabel.text(labels.length ? labels.join(' · ') : '전체 목록');
+            }
+
+            // 현재 적용된 필터 항목에 강조 표시를 적용 , '전체'도 기본 선택으로 표시
+            function updateFilterHighlights() {
+                $('#main-navigation .inner-menu-item a').each(function () {
+                    var $link = $(this);
+                    var type = $link.attr('data-filter-type');
+                    var value = $link.attr('data-filter-value');
+                    var isActive = filters[type] === value;
+                    $link.toggleClass('filter-active', isActive);
+                    if (isActive) $link.attr('aria-current', 'true');
+                    else $link.removeAttr('aria-current');
+                });
+
+                $('#status-filter a').each(function () {
+                    var isActive = filters.status === $(this).attr('data-status-filter');
+                    $(this).toggleClass('filter-active', isActive);
+                });
+            }
+
+            /* 목록을 한 번 순회하면서 필터 적용, 빈 목록 안내, 개수 표시를 함께 처리
+               기존 updateCounts()와 applyFilters()가 목록을 각각 순회하던 부분을 합침 */
+            function renderTodoList() {
+                var total = 0;
+                var completed = 0;
+                var visible = 0;
+
+                $todoList.children('.todo-item').each(function () {
+                    var $item = $(this);
+                    var status = $item.attr('data-status');
+                    var priority = $item.attr('data-priority');
+                    var category = $item.attr('data-category');
+                    var title = $item.find('.todo-text').text().toLowerCase();
+                    var showItem =
+                        (filters.status === 'all' || status === filters.status) &&
+                        (filters.priority === 'all' || priority === filters.priority) &&
+                        (filters.category === 'all' || category === filters.category) &&
+                        title.indexOf(filters.keyword) !== -1;
+
+                    total++;
+                    if (status === 'done') completed++;
+                    if (showItem) visible++;
+                    $item.toggle(showItem);
+                });
+
+                $countAll.text(total);
+                $countActive.text(total - completed);
+                $countDone.text(completed);
+                $emptyMessage.toggle(visible === 0);
+                updateFilterLabel();
+                updateFilterHighlights();
+            }
+
+            // 새 할 일의 HTML을 만드는 부분을 분리해 추가 코드가 간단해지도록 함
+            function createTodoItem(title, priority, category) {
+                var checkboxId = 'todo-check-' + nextTodoId++;
+                var $check = $('<input>', {
+                    type: 'checkbox',
+                    id: checkboxId,
+                    'aria-label': title + ' 완료'
+                }).addClass('todo-check');
+                var $title = $('<label>', { 'for': checkboxId }).addClass('todo-text').text(title);
+                var $meta = $('<div>').addClass('todo-meta')
+                    .append($('<span>').addClass('todo-tag').text(categoryNames[category]))
+                    .append($('<span>').addClass('todo-tag priority-' + priority).text('중요도 ' + priorityNames[priority]));
+                var $info = $('<div>').addClass('todo-info').append($title, $meta);
+                var $main = $('<div>').addClass('todo-main').append($check, $info);
+                var $delete = $('<button>', { type: 'button', 'aria-label': title + ' 삭제' })
+                    .addClass('delete-todo').text('삭제');
+
+                return $('<li>').addClass('todo-item')
+                    .attr({
+                        'data-status': 'active',
+                        'data-priority': priority,
+                        'data-category': category
+                    })
+                    .append($main, $delete);
+            }
+
+            // [input] 할 일 내용을 입력할 때마다 빈 값과 글자 수를 검사
+            $todoInput.on('input', function () {
+                validateTodoTitle($(this).val());
+            });
+
+            // [input] 검색어가 바뀌면 현재 필터와 함께 목록에 반영
+            $searchInput.on('input', function () {
+                filters.keyword = $(this).val().trim().toLowerCase();
+                renderTodoList();
+            });
+
+            // [click] 추가 버튼: 현재 선택된 중요도·카테고리와 입력한 제목을 새 할 일로 등록
+            $('#add-todo').on('click', function () {
+                var title = $todoInput.val().trim();
+                if (!validateTodoTitle(title)) {
+                    $todoInput.focus();
+                    return;
+                }
+
+                $todoList.append(createTodoItem(title, $todoPriority.val(), $todoCategory.val()));
+                $todoInput.val('');
+                setInputHelp('할 일은 80자 이내로 입력할 수 있습니다.');
+                renderTodoList();
+            });
+
+            // 할 일 입력창에서 Enter 키를 누르면 추가 버튼을 실행
+            $todoInput.on('keydown', function (event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    $('#add-todo').trigger('click');
+                }
+            });
+
+            // [click] 이벤트 위임: 새로 추가된 항목의 삭제 버튼에도 작동
+            $todoList.on('click', '.delete-todo', function () {
+                $(this).closest('.todo-item').remove();
+                renderTodoList();
+            });
+
+            // [change] 이벤트 위임: 체크 상태와 완료 표시, 현황 개수를 함께 갱신
+            $todoList.on('change', '.todo-check', function () {
+                var $item = $(this).closest('.todo-item');
+                var isCompleted = $(this).is(':checked');
+                $item.attr('data-status', isCompleted ? 'done' : 'active');
+                $item.toggleClass('completed', isCompleted);
+                renderTodoList();
+            });
+
+            // [click] 드롭다운에서 이미 선택한 항목을 다시 누르면 그 필터만 해제
+            $('#main-navigation').on('click', '.inner-menu-item a', function (event) {
+                event.preventDefault();
+                var type = $(this).attr('data-filter-type');
+                var value = $(this).attr('data-filter-value');
+                if (type === 'status' || type === 'priority' || type === 'category') {
+                    filters[type] = (filters[type] === value && value !== 'all') ? 'all' : value;
+                    renderTodoList();
+                }
+            });
+
+            // [click] 사이드바에서도 이미 선택한 상태를 다시 누르면 상태 필터를 해제
+            $('#status-filter').on('click', 'a', function (event) {
+                event.preventDefault();
+                var value = $(this).attr('data-status-filter');
+                filters.status = (filters.status === value && value !== 'all') ? 'all' : value;
+                renderTodoList();
+            });
+
+            // [click] 검색어만 지우고 중요도·카테고리·상태 필터는 유지
+            $('#clear-search').on('click', function () {
+                $searchInput.val('');
+                filters.keyword = '';
+                renderTodoList();
+            });
+
+            // [click] 모든 필터와 검색어를 한 번에 초기 상태로 되돌림
+            $('#reset-filters').on('click', function () {
+                filters.status = 'all';
+                filters.priority = 'all';
+                filters.category = 'all';
+                filters.keyword = '';
+                $searchInput.val('');
+                renderTodoList();
+            });
+
+            // 처음 한 번 목록과 필터 상태를 화면에 표시
+            renderTodoList();
+        });
+    </script>
+</body>
+</html>
