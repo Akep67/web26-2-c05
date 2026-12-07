@@ -5,7 +5,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>jQuery Basic</title>
-    
+    <script src= "https://code.jquery.com/jquery-4.0.0.js" ></script>
+    <script>
+        // ..css()메서드의 매개변수에 객체를 넣은 후 코드 형태로도 스타일을 조작할 수 있습니다. 
+        //이벤트를 연결합니다.
+        $(document).ready(function () { 
+            //스타일을 지정합니다.
+            $('.box').css({
+                float:'left',
+                margin:10, 
+                width:100, 
+                height:100, 
+                backgroundColor:'red'
+            });
+        });
+    </script>
 </head>
 
 <body> 
